@@ -2,6 +2,12 @@
 
 A Retrieval-Augmented Generation (RAG) chatbot that lets you upload PDF documents and ask natural-language questions about their content. It uses a local embedding model for semantic search and Google Gemini for answer generation.
 
+## Live Demo
+
+**[Click here to try the app](https://kunalrawat-rag-chatbot.streamlit.app/)**
+
+Or visit: https://kunalrawat-rag-chatbot.streamlit.app/
+
 ---
 
 ## Architecture Overview
