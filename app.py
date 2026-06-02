@@ -46,7 +46,7 @@ st.set_page_config(
 # CUSTOM CSS
 # ---------------------------------------------------------------------------
 
-st.markdown("""
+st.html("""
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <style>
 /* ── Variables ─────────────────────────────────────────── */
@@ -248,7 +248,7 @@ hr { border-color: var(--border) !important; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
 </style>
-""", unsafe_allow_html=True)
+""")
 
 # ---------------------------------------------------------------------------
 # SESSION STATE
