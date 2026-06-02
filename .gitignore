@@ -1,0 +1,17 @@
+# Environment variables (never commit API keys)
+.env
+
+# Virtual environment
+.venv/
+.venv2/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Claude Code local settings
+.claude/

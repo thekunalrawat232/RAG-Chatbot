@@ -1,0 +1,33 @@
+# ---------------------------------------------------------------------------
+# RAG PDF Chatbot – Python dependencies
+# ---------------------------------------------------------------------------
+# Install with:  pip install -r requirements.txt
+# ---------------------------------------------------------------------------
+
+# Web framework for the chat UI
+streamlit>=1.35.0
+
+# LangChain core (text splitter, Document schema)
+langchain>=0.2.0
+
+# LangChain community integrations (FAISS, HuggingFaceEmbeddings)
+langchain-community>=0.2.0
+
+# FAISS – Facebook AI Similarity Search (CPU build, no GPU required)
+faiss-cpu>=1.8.0
+
+# PDF parsing
+pdfplumber>=0.11.0
+
+# Local embedding model (all-MiniLM-L6-v2)
+sentence-transformers>=3.0.0
+
+# Google Gemini API client (new google-genai SDK — provides "from google import genai")
+google-genai>=0.3.0
+
+# Load API keys from a .env file
+python-dotenv>=1.0.0
+
+# PyTorch CPU – required by sentence-transformers
+# (remove the +cpu suffix and adjust the index URL if you have a CUDA GPU)
+torch>=2.3.0
