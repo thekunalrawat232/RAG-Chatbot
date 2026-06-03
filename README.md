@@ -153,7 +153,5 @@ RAG Chatbot/
 | Port 8501 already in use | Run `streamlit run app.py --server.port 8502` |
 
 ---
+<img width="1848" height="966" alt="image" src="https://github.com/user-attachments/assets/1446aa13-4e1c-42b4-a621-3a05b5eb74f4" />
 
-## License
-
-MIT – free to use and modify.
