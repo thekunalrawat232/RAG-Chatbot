@@ -5,7 +5,7 @@
 # ---------------------------------------------------------------------------
 
 # Web framework for the chat UI
-streamlit>=1.35.0
+streamlit>=1.69.0
 
 # LangChain core (text splitter, Document schema)
 langchain>=0.2.0

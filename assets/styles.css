@@ -1,0 +1,89 @@
+/* Design tokens. Base colours and type live in .streamlit/config.toml. */
+:root {
+    --ink: #16181d;
+    --ink-soft: #595c64;
+    --line: #dcdcd6;
+    --wash: #f4f4f1;
+    --marker: #ffe14d;
+    --marker-soft: #fff3b0;
+}
+
+/* Streamlit chrome: keep the header, it holds the sidebar toggle on mobile. */
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stDecoration"], footer { display: none; }
+
+:focus-visible { outline: 2px solid var(--ink) !important; outline-offset: 2px; }
+
+/* Page widths: wide for the welcome screen, a reading column for chat. */
+.stMainBlockContainer { max-width: 800px; padding: 3.5rem 1.5rem 2rem; }
+.stMainBlockContainer:has(.st-key-welcome) { max-width: 1160px; padding-top: 2rem; }
+[data-testid="stBottomBlockContainer"] { max-width: 800px; padding: 0.5rem 1.5rem 1.5rem; }
+
+/* Brand */
+.brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--ink); }
+.brand img { width: 28px; height: 28px; flex: none; }
+
+/* Welcome screen */
+.st-key-welcome { gap: 2.5rem; }
+.hero-copy h1 { font-size: clamp(2.1rem, 4.4vw, 3.25rem); line-height: 1.06; letter-spacing: -0.035em; font-weight: 700; margin: 0; padding: 0 0 1rem; text-wrap: balance; }
+.hero-copy p { font-size: 1.08rem; line-height: 1.55; color: var(--ink-soft); margin: 0; max-width: 44ch; }
+.fine-print { font-size: 0.86rem; line-height: 1.5; color: var(--ink-soft); margin: 0; max-width: 56ch; }
+.hero-art { display: block; width: 100%; height: auto; background: var(--marker); border-radius: 20px; }
+
+/* Upload */
+[data-testid="stFileUploaderDropzone"] { background: #fff; border: 1.5px dashed #a9aaa3; border-radius: 14px; transition: background-color .15s, border-color .15s; }
+[data-testid="stFileUploaderDropzone"]:hover { border-color: var(--ink); background: var(--marker-soft); }
+.st-key-welcome [data-testid="stFileUploaderDropzone"] { padding: 1.5rem; }
+.st-key-welcome [data-testid="stFileUploaderDropzone"] button { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; padding: 0.6rem 1.2rem; }
+.st-key-welcome [data-testid="stFileUploaderDropzone"] button:hover { background: #33363e; color: #fff; }
+
+/* Sidebar */
+[data-testid="stSidebar"] { border-right: 1px solid var(--line); }
+.side-label { display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 600; color: var(--ink); margin: 1rem 0 0; }
+.side-label span { font-weight: 400; color: var(--ink-soft); }
+[class*="st-key-doc_"] { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.35rem 0.55rem 0.8rem; flex-wrap: nowrap; }
+[class*="st-key-doc_"] > :first-child { flex: 1 1 0; min-width: 0; }
+[class*="st-key-doc_"] > :last-child { flex: none; }
+[class*="st-key-doc_"] button { min-width: 40px; justify-content: center; }
+.doc { min-width: 0; }
+.doc b { display: block; font-size: 0.88rem; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc small { font-size: 0.8rem; color: var(--ink-soft); }
+
+/* Ready state: documents indexed, nothing asked yet */
+.ready h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.12; letter-spacing: -0.03em; font-weight: 700; margin: 0; padding: 8vh 0 0.6rem; text-wrap: balance; }
+.ready p { color: var(--ink-soft); margin: 0 0 0.75rem; }
+.st-key-starters button { justify-content: flex-start; text-align: left; min-height: 52px; padding: 0.7rem 1rem; border-color: var(--line); background: #fff; }
+.st-key-starters button > div { justify-content: flex-start; }
+.st-key-starters button:hover { background: var(--marker-soft); border-color: var(--ink); color: var(--ink); }
+
+/* Conversation */
+[data-testid="stChatMessage"] { background: transparent; padding: 0; }
+[class*="st-key-msg_user_"] [data-testid^="stChatMessageAvatar"] { display: none; }
+[class*="st-key-msg_user_"] [data-testid="stChatMessage"] { justify-content: flex-end; }
+[class*="st-key-msg_user_"] [data-testid="stChatMessageContent"] { flex: 0 1 auto; width: auto; max-width: 85%; margin: 0; background: var(--ink); border-radius: 18px 18px 4px 18px; padding: 0.7rem 1.05rem; }
+[class*="st-key-msg_user_"] [data-testid="stChatMessageContent"] * { color: #fff; }
+[class*="st-key-msg_assistant_"] { margin-bottom: 1.25rem; }
+[class*="st-key-msg_assistant_"] [data-testid^="stChatMessageAvatar"] { background: var(--marker); color: var(--ink); border: 0; border-radius: 9px; }
+[class*="st-key-msg_assistant_"] [data-testid="stMarkdownContainer"] { line-height: 1.65; }
+
+/* Retrieved passages */
+.passage { padding: 0.9rem 0; border-top: 1px solid var(--line); }
+.passage:first-child { border-top: 0; padding-top: 0.1rem; }
+.passage header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; font-size: 0.84rem; color: var(--ink-soft); margin-bottom: 0.4rem; overflow-wrap: anywhere; }
+.passage mark { background: var(--marker); color: var(--ink); font-weight: 600; padding: 0.1rem 0.45rem; border-radius: 4px; white-space: nowrap; }
+.passage p { font-size: 0.9rem; line-height: 1.6; margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Composer: 16px text stops iOS zooming on focus */
+[data-testid="stChatInput"] textarea { font-size: 1rem; }
+
+@media (max-width: 640px) {
+    .stMainBlockContainer, .stMainBlockContainer:has(.st-key-welcome) { padding: 3.5rem 1rem 1.5rem; }
+    .stMainBlockContainer:has(.st-key-welcome) { padding-top: 1.25rem; }
+    [data-testid="stBottomBlockContainer"] { padding: 0.5rem 1rem 1rem; }
+    .st-key-welcome { gap: 1.5rem; }
+    .ready h1 { padding-top: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation-duration: 0.01ms !important; }
+}

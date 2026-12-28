@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 500" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <path d="M84 62h270l52 52v386H84z" fill="#e0bd16"/>
+  <path d="M70 46h270l52 52v402H70z" fill="#fff"/>
+  <path d="M340 46v52h52z" fill="#d9d9d3"/>
+  <text x="102" y="104" font-size="21" font-weight="700" fill="#16181d">Service agreement</text>
+  <g fill="#dcdcd6">
+    <rect x="102" y="130" width="250" height="8" rx="4"/>
+    <rect x="102" y="150" width="236" height="8" rx="4"/>
+    <rect x="102" y="170" width="168" height="8" rx="4"/>
+    <rect x="102" y="296" width="252" height="8" rx="4"/>
+    <rect x="102" y="316" width="220" height="8" rx="4"/>
+  </g>
+  <path d="M96 204h252v26H96zM96 234h196v26H96z" fill="#ffe14d"/>
+  <g font-size="16" font-weight="500" fill="#16181d">
+    <text x="102" y="223" textLength="240" lengthAdjust="spacingAndGlyphs">Either party may end this agreement</text>
+    <text x="102" y="253" textLength="184" lengthAdjust="spacingAndGlyphs">with 60 days’ written notice.</text>
+  </g>
+  <path d="M292 247h130v101" fill="none" stroke="#16181d" stroke-width="2"/>
+  <circle cx="292" cy="247" r="5" fill="#16181d"/>
+  <rect x="150" y="348" width="336" height="116" rx="16" fill="#16181d"/>
+  <g font-size="17" fill="#fff">
+    <text x="174" y="384">You can cancel at any time by giving</text>
+    <text x="174" y="408">60 days’ notice in writing.</text>
+  </g>
+  <rect x="174" y="424" width="62" height="24" rx="5" fill="#ffe14d"/>
+  <text x="205" y="441" font-size="14" font-weight="600" fill="#16181d" text-anchor="middle">Page 4</text>
+</svg>
