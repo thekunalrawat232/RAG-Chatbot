@@ -175,6 +175,8 @@ INSTRUCTIONS:
 - Always cite the page number(s) you used (e.g., "According to page 3, …").
 - If the context spans more than one document, name the document as well.
 - Be concise but thorough.
+- If the question asks for an amount, find every number needed in the context, show the calculation, and give the final figure.
+- Cite only the pages that contain the facts you used.
 
 CONTEXT FROM DOCUMENTS:
 {context_text}
