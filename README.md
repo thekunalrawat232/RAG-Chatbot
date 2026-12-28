@@ -39,7 +39,7 @@ Gemini 2.5 Flash  ──►  cited answer  ──►  chat UI
 
 ## Requirements
 
-- Python 3.10 or newer
+- Python 3.11 or newer
 - A free Google Gemini API key (see below)
 - ~2 GB disk space for the PyTorch + sentence-transformers model download
 
@@ -113,19 +113,18 @@ Open it in your browser.
 
 ## Usage
 
-1. **Upload PDFs** – Use the sidebar panel on the left to upload one or more PDF files.
-   The app will parse, chunk, embed, and index them (a spinner shows progress).
+1. **Upload PDFs** – Drop one or more PDF files on the welcome screen.
+   The app parses, chunks, embeds, and indexes them.
 
-2. **Ask questions** – Type your question in the chat box at the bottom of the page and press Enter.
+2. **Ask questions** – Type a question in the box at the bottom, or pick a starter question.
 
-3. **Read the answer** – The chatbot responds with an answer that cites the page numbers it sourced from.
-   Expand **"Source chunks used"** under any answer to inspect the raw retrieved text.
+3. **Check the answer** – Answers stream in and cite the page numbers they came from.
+   Expand the **passages** row under any answer to read the retrieved text, with its file and page.
 
-4. **Clear the chat** – Click **"Clear Chat"** in the sidebar to reset the conversation
-   (the PDF index is preserved; you do not need to re-upload).
+4. **Manage documents** – Add more PDFs or remove one from the sidebar at any time; the
+   conversation is kept. Removing the last document returns you to the welcome screen.
 
-5. **Switch documents** – Upload a new set of PDFs at any time; the index and chat history
-   will reset automatically.
+5. **Start over** – Click **Clear conversation** in the sidebar. Your documents stay indexed.
 
 ---
 
@@ -133,7 +132,10 @@ Open it in your browser.
 
 ```
 RAG Chatbot/
-├── app.py              # Streamlit UI and Gemini integration
+├── app.py              # Streamlit app flow and Gemini integration
+├── ui.py               # Presentation helpers (markup only)
+├── assets/             # Stylesheet, logo and illustration
+├── .streamlit/         # Theme and server settings
 ├── rag_pipeline.py     # PDF parsing, chunking, embedding, retrieval
 ├── requirements.txt    # Python dependencies
 ├── .env.example        # API key template
@@ -146,12 +148,11 @@ RAG Chatbot/
 
 | Symptom | Fix |
 |---|---|
-| `GEMINI_API_KEY is not set` error | Ensure `.env` exists and contains your key |
-| `No extractable text` warning | The PDF may be scanned; use an OCR tool first |
+| `No Gemini API key found` message | Ensure `.env` exists and contains your key |
+| `has no readable text` warning | The PDF may be scanned; use an OCR tool first |
 | Slow first run | The sentence-transformers model is downloading (~80 MB) |
 | `ModuleNotFoundError` | Run `pip install -r requirements.txt` inside your virtualenv |
 | Port 8501 already in use | Run `streamlit run app.py --server.port 8502` |
 
 ---
-<img width="1848" height="966" alt="image" src="https://github.com/user-attachments/assets/1446aa13-4e1c-42b4-a621-3a05b5eb74f4" />
-
+![PDF Chat welcome screen](assets/screenshot.png)

@@ -1,10 +1,20 @@
 [theme]
-base                  = "dark"
-primaryColor          = "#6366f1"
-backgroundColor       = "#0e0e10"
-secondaryBackgroundColor = "#16161a"
-textColor             = "#e2e8f0"
-font                  = "sans serif"
+base                     = "light"
+primaryColor             = "#16181d"
+backgroundColor          = "#ffffff"
+secondaryBackgroundColor = "#f4f4f1"
+textColor                = "#16181d"
+linkColor                = "#16181d"
+borderColor              = "#dcdcd6"
+baseRadius               = "10px"
+font                     = "'Instrument Sans':https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap, system-ui, sans-serif"
+
+[theme.sidebar]
+backgroundColor          = "#f4f4f1"
+secondaryBackgroundColor = "#ffffff"
+
+[client]
+toolbarMode = "minimal"
 
 [logger]
 level = "error"

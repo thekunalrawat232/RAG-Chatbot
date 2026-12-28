@@ -4,23 +4,27 @@ app.py
 Streamlit front-end for the RAG PDF Chatbot.
 
 Flow:
-  1. User uploads one or more PDF files in the sidebar.
-  2. The app parses, chunks, embeds, and indexes them (shown with a spinner).
-  3. The resulting FAISS vector store is persisted in Streamlit session state
-     so it is NOT re-built on every page interaction.
-  4. The user types a question; the app retrieves the top-k relevant chunks,
-     builds a prompt that instructs Gemini to cite page numbers, and streams
-     the answer back into the chat window.
-  5. Full chat history is stored in session state and rendered on every run.
+  1. The user uploads one or more PDFs from the welcome screen (more can be
+     added, or removed, from the sidebar later).
+  2. Each PDF is parsed, chunked, embedded and added to a FAISS index kept in
+     session state, so it is NOT re-built on every page interaction.
+  3. For each question the app retrieves the top-k relevant chunks, builds a
+     prompt that instructs Gemini to cite page numbers, and streams the answer.
+  4. Chat history, including the passages behind each answer, lives in session
+     state and is rendered on every run.
+
+Markup and styling live in ui.py and assets/styles.css.
 """
 
 import os
 import tempfile
+from collections.abc import Iterator
 
 import streamlit as st
 from dotenv import load_dotenv
 from google import genai
 
+import ui
 from rag_pipeline import parse_pdf, chunk_documents, build_vector_store, retrieve_chunks
 
 # ---------------------------------------------------------------------------
@@ -32,381 +36,111 @@ load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 gemini_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
-# ---------------------------------------------------------------------------
-# PAGE SETUP
-# ---------------------------------------------------------------------------
+STARTER_QUESTIONS = [
+    "Summarize the main points",
+    "What are the key dates and numbers?",
+    "What conclusions or recommendations are made?",
+]
 
-st.set_page_config(
-    page_title="RAG Chatbot",
-    page_icon="📄",
-    layout="wide",
-)
-
-# ---------------------------------------------------------------------------
-# CUSTOM CSS
-# ---------------------------------------------------------------------------
-
-st.html("""
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<style>
-/* ── Variables ─────────────────────────────────────────── */
-:root {
-    --bg:        #0f0f13;
-    --surface:   #17171d;
-    --surface2:  #1e1e27;
-    --border:    #2c2c3a;
-    --accent:    #6366f1;
-    --accent-lo: rgba(99,102,241,0.15);
-    --text:      #e8eaf0;
-    --muted:     #5a6070;
-    --radius:    12px;
-}
-
-/* ── Strip Streamlit chrome ────────────────────────────── */
-#MainMenu, footer,
-[data-testid="stHeader"],
-[data-testid="stDecoration"],
-[data-testid="stStatusWidget"] { display: none !important; }
-
-/* ── Background ────────────────────────────────────────── */
-.stApp, .stApp > div { background: var(--bg) !important; }
-
-/* ── Main content padding ──────────────────────────────── */
-.block-container {
-    padding-top: 2rem !important;
-    padding-left: 2rem !important;
-    padding-right: 2rem !important;
-    max-width: 860px !important;
-}
-
-/* ── Mobile — sidebar toggle button ────────────────────── */
-[data-testid="stSidebarCollapsedControl"] {
-    background: var(--surface) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 8px !important;
-    color: var(--text) !important;
-}
-
-/* ── Responsive breakpoints ─────────────────────────────── */
-@media (max-width: 768px) {
-    /* Full-width content, tighter padding */
-    .block-container {
-        padding-top: 1rem !important;
-        padding-left: 1rem !important;
-        padding-right: 1rem !important;
-        max-width: 100% !important;
-    }
-
-    /* Smaller header on phones */
-    .block-container h1 {
-        font-size: 1.2rem !important;
-    }
-
-    /* Chat messages take full width */
-    [data-testid="stChatMessage"] {
-        padding: 0.25rem 0 !important;
-    }
-
-    /* Chat input sticks above keyboard nicely */
-    [data-testid="stChatInput"] textarea {
-        font-size: 1rem !important;  /* prevents iOS zoom-on-focus */
-    }
-
-    /* Sidebar fills screen width when open on mobile */
-    [data-testid="stSidebar"] {
-        width: 85vw !important;
-        min-width: 260px !important;
-        max-width: 360px !important;
-    }
-}
-
-/* ── Sidebar ───────────────────────────────────────────── */
-[data-testid="stSidebar"] {
-    background: var(--surface) !important;
-    border-right: 1px solid var(--border) !important;
-}
-[data-testid="stSidebar"] > div:first-child {
-    padding: 1.5rem 1rem !important;
-}
-
-/* ── File uploader ─────────────────────────────────────── */
-[data-testid="stFileUploaderDropzone"] {
-    background: var(--surface2) !important;
-    border: 1.5px dashed var(--border) !important;
-    border-radius: var(--radius) !important;
-}
-[data-testid="stFileUploaderDropzone"]:hover {
-    border-color: var(--accent) !important;
-    background: var(--accent-lo) !important;
-}
-[data-testid="stFileUploaderDropzone"] p,
-[data-testid="stFileUploaderDropzone"] span {
-    color: var(--muted) !important;
-    font-size: 0.82rem !important;
-}
-[data-testid="stFileUploaderDropzone"] svg { stroke: var(--muted) !important; }
-
-/* Uploaded file pills */
-[data-testid="stFileUploaderFile"] {
-    background: var(--surface2) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 8px !important;
-    color: var(--text) !important;
-    font-size: 0.8rem !important;
-}
-
-/* ── Buttons ───────────────────────────────────────────── */
-.stButton > button {
-    background: transparent !important;
-    color: var(--muted) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: 8px !important;
-    font-size: 0.75rem !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.06em !important;
-    text-transform: uppercase !important;
-    transition: all 0.15s !important;
-    width: 100% !important;
-}
-.stButton > button:hover {
-    border-color: var(--accent) !important;
-    color: var(--text) !important;
-    background: var(--accent-lo) !important;
-}
-
-/* ── Divider ───────────────────────────────────────────── */
-hr { border-color: var(--border) !important; }
-
-/* ── Chat messages ─────────────────────────────────────── */
-[data-testid="stChatMessage"] {
-    background: transparent !important;
-    border: none !important;
-    padding: 0.5rem 0 !important;
-    gap: 0.75rem !important;
-}
-/* User bubble */
-[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) .stChatMessageContent,
-[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]) > div:last-child {
-    background: var(--surface2) !important;
-    border: 1px solid var(--border) !important;
-    border-left: 2px solid var(--accent) !important;
-    border-radius: var(--radius) !important;
-    padding: 0.85rem 1rem !important;
-    color: var(--text) !important;
-}
-/* Assistant bubble */
-[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-assistant"]) .stChatMessageContent,
-[data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-assistant"]) > div:last-child {
-    background: var(--surface) !important;
-    border: 1px solid var(--border) !important;
-    border-left: 2px solid var(--border) !important;
-    border-radius: var(--radius) !important;
-    padding: 0.85rem 1rem !important;
-    color: var(--text) !important;
-}
-
-/* ── Chat input bar ────────────────────────────────────── */
-[data-testid="stChatInput"] textarea {
-    background: var(--surface) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: var(--radius) !important;
-    color: var(--text) !important;
-    font-size: 0.92rem !important;
-    caret-color: var(--accent) !important;
-}
-[data-testid="stChatInput"] textarea:focus {
-    border-color: var(--accent) !important;
-    box-shadow: 0 0 0 3px var(--accent-lo) !important;
-}
-[data-testid="stChatInput"] textarea::placeholder { color: var(--muted) !important; }
-
-/* ── Expander ──────────────────────────────────────────── */
-[data-testid="stExpander"] {
-    background: var(--surface2) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: var(--radius) !important;
-}
-[data-testid="stExpander"] summary {
-    color: var(--muted) !important;
-    font-size: 0.75rem !important;
-    letter-spacing: 0.05em !important;
-    text-transform: uppercase !important;
-    font-weight: 600 !important;
-}
-
-/* ── Alerts ────────────────────────────────────────────── */
-[data-testid="stAlert"] {
-    background: var(--surface2) !important;
-    border: 1px solid var(--border) !important;
-    border-radius: var(--radius) !important;
-    color: var(--muted) !important;
-    font-size: 0.83rem !important;
-}
-
-/* ── Scrollbar ─────────────────────────────────────────── */
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
-</style>
-""")
+st.set_page_config(page_title="PDF Chat", page_icon=":material/menu_book:", layout="wide")
+ui.load_styles()
 
 # ---------------------------------------------------------------------------
 # SESSION STATE
 # ---------------------------------------------------------------------------
 
-if "vector_store" not in st.session_state:
-    st.session_state.vector_store = None
-
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = []
-
-if "processed_files" not in st.session_state:
-    st.session_state.processed_files = []
+state = st.session_state
+state.setdefault("vector_store", None)
+state.setdefault("documents", {})        # file name -> {"pages", "chunk_ids"}
+state.setdefault("chat_history", [])     # {"role", "content", "sources"?}
+state.setdefault("notices", [])          # upload problems to show once
+state.setdefault("pending_question", None)
+state.setdefault("uploader_key", 0)      # bumped to empty the upload widget
 
 # ---------------------------------------------------------------------------
-# SIDEBAR
+# DOCUMENTS
 # ---------------------------------------------------------------------------
 
-with st.sidebar:
+def index_file(uploaded_file) -> None:
+    """Parse, chunk and embed one PDF, then add it to the index."""
+    name = uploaded_file.name
+    if name in state.documents:
+        state.notices.append(f"{name} is already added. Remove it first to replace it.")
+        return
 
-    # App identity
-    st.markdown("""
-    <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1.5rem;">
-        <div style="width:32px;height:32px;background:#6366f1;border-radius:8px;
-                    display:flex;align-items:center;justify-content:center;
-                    font-size:1rem;flex-shrink:0;">📄</div>
-        <div>
-            <div style="font-size:0.9rem;font-weight:700;color:#e8eaf0;
-                        letter-spacing:-0.01em;line-height:1.2;">RAG Chatbot</div>
-            <div style="font-size:0.68rem;color:#5a6070;letter-spacing:0.03em;">
-                Gemini · FAISS · MiniLM</div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
+            tmp.write(uploaded_file.getvalue())
+            tmp_path = tmp.name
 
-    # Section label
-    st.markdown("""
-    <p style="font-size:0.68rem;font-weight:700;letter-spacing:0.1em;
-              text-transform:uppercase;color:#5a6070;margin:0 0 0.5rem;">
-        Documents
-    </p>
-    """, unsafe_allow_html=True)
+        pages = parse_pdf(tmp_path)
+        if not pages:
+            state.notices.append(
+                f"{name} has no readable text. If it is a scan, run it through OCR first."
+            )
+            return
 
-    uploaded_files = st.file_uploader(
-        label="PDF upload",
+        chunks = chunk_documents(pages)
+        for chunk in chunks:
+            chunk.metadata["source"] = name
+
+        if state.vector_store is None:
+            state.vector_store = build_vector_store(chunks)
+            chunk_ids = list(state.vector_store.index_to_docstore_id.values())
+        else:
+            chunk_ids = state.vector_store.add_documents(chunks)
+        state.documents[name] = {"pages": len(pages), "chunk_ids": chunk_ids}
+    except Exception as e:
+        state.notices.append(f"{name} could not be read: {e}")
+    finally:
+        if tmp_path is not None:
+            os.unlink(tmp_path)
+
+
+def upload_area() -> None:
+    """Render the PDF uploader and index whatever is dropped into it."""
+    files = st.file_uploader(
+        "Upload PDFs",
         type=["pdf"],
         accept_multiple_files=True,
         label_visibility="collapsed",
+        key=f"upload_{state.uploader_key}",
     )
-
-    # Processing logic
-    if uploaded_files:
-        new_file_names = [f.name for f in uploaded_files]
-        files_changed = set(new_file_names) != set(st.session_state.processed_files)
-
-        if files_changed:
-            with st.spinner("Indexing…"):
-                all_chunks = []
-                for uploaded_file in uploaded_files:
-                    tmp_path = None
-                    try:
-                        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
-                            tmp.write(uploaded_file.read())
-                            tmp_path = tmp.name
-                        pages = parse_pdf(tmp_path)
-                        if not pages:
-                            st.warning(f"No text in **{uploaded_file.name}**.")
-                            continue
-                        all_chunks.extend(chunk_documents(pages))
-                    except Exception as e:
-                        st.error(f"**{uploaded_file.name}:** {e}")
-                    finally:
-                        if tmp_path is not None:
-                            os.unlink(tmp_path)
-
-                if all_chunks:
-                    st.session_state.vector_store = build_vector_store(all_chunks)
-                    st.session_state.processed_files = new_file_names
-                    st.session_state.chat_history = []
-                    st.success(f"✓ {len(all_chunks)} chunks indexed")
-
-    # Indexed files list
-    if st.session_state.processed_files:
-        st.markdown("""
-        <p style="font-size:0.68rem;font-weight:700;letter-spacing:0.1em;
-                  text-transform:uppercase;color:#5a6070;margin:1rem 0 0.4rem;">
-            Indexed
-        </p>
-        """, unsafe_allow_html=True)
-        for name in st.session_state.processed_files:
-            display = name if len(name) <= 28 else name[:25] + "…"
-            st.markdown(
-                f'<div style="font-size:0.75rem;color:#c4c8d4;padding:0.35rem 0.6rem;'
-                f'background:#1e1e27;border:1px solid #2c2c3a;border-radius:6px;'
-                f'margin-bottom:0.25rem;display:flex;align-items:center;gap:0.4rem;">'
-                f'<span style="color:#6366f1;font-size:0.8rem;">●</span>{display}</div>',
-                unsafe_allow_html=True,
-            )
-
-    # Spacer + clear button
-    st.markdown("<div style='margin-top:1.5rem;'></div>", unsafe_allow_html=True)
-    st.divider()
-    if st.button("Clear chat", use_container_width=True):
-        st.session_state.chat_history = []
+    if files:
+        for file in files:
+            with st.spinner(f"Reading {file.name}"):
+                index_file(file)
+        state.uploader_key += 1
         st.rerun()
 
-# ---------------------------------------------------------------------------
-# MAIN AREA — HEADER
-# ---------------------------------------------------------------------------
 
-st.markdown("""
-<div style="margin-bottom:1.5rem;">
-    <h1 style="margin:0;font-size:clamp(1.2rem,4vw,1.6rem);font-weight:800;
-               color:#e8eaf0;letter-spacing:-0.03em;line-height:1.2;">
-        PDF Chat
-    </h1>
-    <p style="margin:0.3rem 0 0;font-size:clamp(0.75rem,2.5vw,0.83rem);color:#5a6070;">
-        Ask questions about your documents — answers include page citations.
-    </p>
-</div>
-""", unsafe_allow_html=True)
+def show_notices() -> None:
+    """Show upload problems once, in the main area so phones see them too."""
+    for notice in state.notices:
+        st.warning(notice, icon=":material/error:")
+    state.notices = []
 
-# ---------------------------------------------------------------------------
-# CHAT HISTORY
-# ---------------------------------------------------------------------------
 
-for message in st.session_state.chat_history:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+def remove_document(name: str) -> None:
+    """Drop one document from the index; removing the last one starts over."""
+    document = state.documents.pop(name)
+    if state.documents:
+        state.vector_store.delete(document["chunk_ids"])
+    else:
+        state.vector_store = None
+        state.chat_history = []
 
-# ---------------------------------------------------------------------------
-# EMPTY STATE
-# ---------------------------------------------------------------------------
 
-if st.session_state.vector_store is None and not st.session_state.chat_history:
-    st.markdown("""
-    <div style="display:flex;flex-direction:column;align-items:center;
-                justify-content:center;padding:clamp(2rem,10vw,5rem) 1rem;
-                text-align:center;">
-        <div style="width:56px;height:56px;background:#1e1e27;border:1px solid #2c2c3a;
-                    border-radius:14px;display:flex;align-items:center;
-                    justify-content:center;font-size:1.6rem;margin-bottom:1.25rem;">
-            📄
-        </div>
-        <p style="font-size:clamp(0.9rem,3vw,1rem);font-weight:600;
-                  color:#c4c8d4;margin:0 0 0.4rem;">
-            No documents loaded
-        </p>
-        <p style="font-size:clamp(0.75rem,2.5vw,0.82rem);color:#5a6070;
-                  margin:0;max-width:280px;line-height:1.6;">
-            Tap the <strong style="color:#c4c8d4;">&nbsp;›&nbsp;</strong> arrow
-            (top-left) to open the sidebar and upload a PDF.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
+def clear_chat() -> None:
+    state.chat_history = []
+
+
+def ask_starter(question: str) -> None:
+    state.pending_question = question
 
 # ---------------------------------------------------------------------------
-# HELPERS
+# ANSWERING
 # ---------------------------------------------------------------------------
 
 def build_prompt(question: str, context_chunks: list) -> str:
@@ -428,7 +162,8 @@ def build_prompt(question: str, context_chunks: list) -> str:
     context_parts = []
     for i, doc in enumerate(context_chunks, start=1):
         page = doc.metadata.get("page_num", "unknown")
-        context_parts.append(f"[Chunk {i} | Page {page}]\n{doc.page_content}")
+        source = doc.metadata.get("source", "unknown")
+        context_parts.append(f"[Chunk {i} | {source} | Page {page}]\n{doc.page_content}")
 
     context_text = "\n\n---\n\n".join(context_parts)
 
@@ -438,6 +173,7 @@ INSTRUCTIONS:
 - Answer the question using ONLY the information in the context below.
 - If the answer is not found in the context, say "I could not find this information in the uploaded documents."
 - Always cite the page number(s) you used (e.g., "According to page 3, …").
+- If the context spans more than one document, name the document as well.
 - Be concise but thorough.
 
 CONTEXT FROM DOCUMENTS:
@@ -449,66 +185,125 @@ QUESTION:
 ANSWER:"""
 
 
-def ask_gemini(prompt: str) -> str:
+def stream_answer(prompt: str) -> Iterator[str]:
     """
-    Send the prompt to the Gemini 2.5 Flash model and return the text response.
+    Stream the Gemini 2.5 Flash answer to a prompt, piece by piece.
 
-    Parameters
-    ----------
-    prompt : str
-        The fully-assembled RAG prompt.
-
-    Returns
-    -------
-    str
-        The model's text answer, or an error message string.
+    Problems (missing key, API failure) are yielded as readable text so they
+    appear in the conversation instead of crashing the app.
     """
     if not gemini_client:
-        return (
-            "**Error:** `GEMINI_API_KEY` is not set. "
-            "Copy `.env.example` to `.env` and add your key."
+        yield (
+            "**No Gemini API key found.** Copy `.env.example` to `.env`, "
+            "add your `GEMINI_API_KEY`, then restart the app."
         )
+        return
     try:
-        response = gemini_client.models.generate_content(
+        for part in gemini_client.models.generate_content_stream(
             model="gemini-2.5-flash",
             contents=prompt,
-        )
-        return response.text
+        ):
+            if part.text:
+                yield part.text
     except Exception as e:
-        return f"**Gemini API error:** {e}"
-
+        yield f"\n\n**Gemini could not finish this answer.** {e}"
 
 # ---------------------------------------------------------------------------
-# CHAT INPUT + RESPONSE
+# SCREENS
 # ---------------------------------------------------------------------------
 
-user_input = st.chat_input(
-    placeholder="Ask a question about your documents…",
-    disabled=(st.session_state.vector_store is None),
-)
+def message_bubble(role: str, index: int):
+    """A chat message wrapped in a keyed container, so CSS can style each role."""
+    avatar = ":material/menu_book:" if role == "assistant" else None
+    return st.container(key=f"msg_{role}_{index}").chat_message(role, avatar=avatar)
 
-if user_input:
-    if st.session_state.vector_store is None:
-        st.error("Upload at least one PDF before asking questions.")
-        st.stop()
 
-    with st.chat_message("user"):
-        st.markdown(user_input)
-    st.session_state.chat_history.append({"role": "user", "content": user_input})
+def render_welcome() -> None:
+    with st.container(key="welcome"):
+        ui.brand()
+        copy, art = st.columns([1, 1], gap="large", vertical_alignment="center")
+        with copy:
+            ui.hero_copy()
+            upload_area()
+            show_notices()
+            ui.hero_note()
+        with art:
+            ui.hero_art()
 
-    with st.spinner("Searching documents…"):
-        relevant_chunks = retrieve_chunks(st.session_state.vector_store, user_input, k=5)
 
-    with st.spinner("Generating answer…"):
-        answer = ask_gemini(build_prompt(user_input, relevant_chunks))
+def render_sidebar() -> None:
+    with st.sidebar:
+        ui.brand()
+        ui.sidebar_label("Documents", str(len(state.documents)))
+        for i, (name, document) in enumerate(list(state.documents.items())):
+            with st.container(key=f"doc_{i}", horizontal=True, vertical_alignment="center"):
+                ui.document_row(name, document["pages"], len(document["chunk_ids"]))
+                st.button(
+                    "",
+                    key=f"remove_{name}",
+                    icon=":material/close:",
+                    type="tertiary",
+                    help=f"Remove {name}",
+                    on_click=remove_document,
+                    args=(name,),
+                )
+        ui.sidebar_label("Add more")
+        upload_area()
+        st.button(
+            "Clear conversation",
+            icon=":material/delete_sweep:",
+            width="stretch",
+            disabled=not state.chat_history,
+            on_click=clear_chat,
+        )
 
-    with st.chat_message("assistant"):
-        st.markdown(answer)
-        with st.expander("Source chunks"):
-            for i, doc in enumerate(relevant_chunks, start=1):
-                page = doc.metadata.get("page_num", "unknown")
-                st.markdown(f"**Chunk {i} — Page {page}**")
-                st.text(doc.page_content)
-                st.divider()
 
-    st.session_state.chat_history.append({"role": "assistant", "content": answer})
+def render_chat() -> None:
+    typed = st.chat_input("Ask about your documents")
+    question = typed or state.pending_question
+    state.pending_question = None
+    show_notices()
+
+    if not state.chat_history and not question:
+        ui.ready_heading(list(state.documents))
+        with st.container(key="starters"):
+            for starter in STARTER_QUESTIONS:
+                st.button(starter, width="stretch", on_click=ask_starter, args=(starter,))
+        return
+
+    for i, message in enumerate(state.chat_history):
+        with message_bubble(message["role"], i):
+            st.markdown(message["content"])
+            if message.get("sources"):
+                ui.source_list(message["sources"])
+
+    if not question:
+        return
+
+    state.chat_history.append({"role": "user", "content": question})
+    with message_bubble("user", len(state.chat_history) - 1):
+        st.markdown(question)
+
+    with message_bubble("assistant", len(state.chat_history)):
+        with st.spinner("Finding relevant passages"):
+            chunks = retrieve_chunks(state.vector_store, question, k=5)
+        answer = st.write_stream(stream_answer(build_prompt(question, chunks)))
+        sources = [
+            {
+                "name": chunk.metadata.get("source", "unknown"),
+                "page": chunk.metadata.get("page_num", "unknown"),
+                "text": chunk.page_content,
+            }
+            for chunk in chunks
+        ]
+        ui.source_list(sources)
+
+    state.chat_history.append({"role": "assistant", "content": answer, "sources": sources})
+    st.rerun()  # refresh the sidebar, which was drawn before this answer existed
+
+
+if state.vector_store is None:
+    render_welcome()
+else:
+    render_sidebar()
+    render_chat()
