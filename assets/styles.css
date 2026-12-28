@@ -75,6 +75,8 @@
 
 /* Composer: 16px text stops iOS zooming on focus */
 [data-testid="stChatInput"] textarea { font-size: 1rem; }
+/* The composer border already darkens on focus, so skip the inner ring. */
+[data-testid="stChatInput"] textarea:focus-visible { outline: none !important; }
 
 @media (max-width: 640px) {
     .stMainBlockContainer, .stMainBlockContainer:has(.st-key-welcome) { padding: 3.5rem 1rem 1.5rem; }
