@@ -160,10 +160,10 @@ def build_prompt(question: str, context_chunks: list) -> str:
         The fully-assembled prompt string.
     """
     context_parts = []
-    for i, doc in enumerate(context_chunks, start=1):
+    for doc in context_chunks:
         page = doc.metadata.get("page_num", "unknown")
         source = doc.metadata.get("source", "unknown")
-        context_parts.append(f"[Chunk {i} | {source} | Page {page}]\n{doc.page_content}")
+        context_parts.append(f"[{source} | Page {page}]\n{doc.page_content}")
 
     context_text = "\n\n---\n\n".join(context_parts)
 
@@ -189,7 +189,7 @@ ANSWER:"""
 
 def stream_answer(prompt: str) -> Iterator[str]:
     """
-    Stream the Gemini 2.5 Flash answer to a prompt, piece by piece.
+    Stream the Gemini 3.5 Flash-Lite answer to a prompt, piece by piece.
 
     Problems (missing key, API failure) are yielded as readable text so they
     appear in the conversation instead of crashing the app.
@@ -202,7 +202,7 @@ def stream_answer(prompt: str) -> Iterator[str]:
         return
     try:
         for part in gemini_client.models.generate_content_stream(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=prompt,
         ):
             if part.text:

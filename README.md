@@ -32,7 +32,7 @@ FAISS vector index  ◄───────────────────
 Top-k relevant chunks                                 persisted in
    │                                               Streamlit session state
    ▼
-Gemini 2.5 Flash  ──►  cited answer  ──►  chat UI
+Gemini 3.5 Flash-Lite  ──►  cited answer  ──►  chat UI
 ```
 
 ---
